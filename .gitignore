@@ -1,0 +1,11 @@
+# build output
+/reimdall
+/dist/
+*.test
+*.out
+
+# local runtime files (never commit)
+config.json
+/data/
+/log/
+__pycache__/

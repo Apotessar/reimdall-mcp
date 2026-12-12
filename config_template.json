@@ -1,0 +1,24 @@
+{
+	"web": { "listen": "0.0.0.0", "port": 8443, "cert": "data/cert.crt", "key": "data/cert.key" },
+	"auth": {
+		"tokens": [
+			{ "name": "admin", "token": "replace: openssl rand -hex 32", "profiles": ["betrieb", "review"] },
+			{ "name": "betrieb-team", "token": "replace: openssl rand -hex 32", "profiles": ["betrieb"] }
+		]
+	},
+	"private_mode": true,
+	"paths": { "packages": "packages/", "data": "data/", "log": "log/" },
+	"instances": [
+		{
+			"name": "dev",
+			"statusUrl": "https://127.0.0.1/status",
+			"statusSkipVerify": true,
+			"db": { "host": "127.0.0.1", "port": 5432, "name": "rei3", "sslMode": "require" },
+			"profiles": {
+				"betrieb": { "roles": ["reimdall_betrieb_1", "reimdall_betrieb_2"], "active": 1, "pass": "from -provision apply" },
+				"review": { "roles": ["reimdall_review_1", "reimdall_review_2"], "active": 1, "pass": "from -provision apply" }
+			},
+			"dirs": { "transfer": "/opt/rei3/data/transfer", "files": "/opt/rei3/data/files", "export": "", "import": "" }
+		}
+	]
+}
