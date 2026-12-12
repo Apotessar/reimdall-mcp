@@ -2,10 +2,12 @@ package tools
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -35,7 +37,15 @@ func (d *Deps) Gate(ctx context.Context, pool *pgxpool.Pool, st *Status) GateRes
 			schema, rel, _ := strings.Cut(f.Name, ".")
 			err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 				WHERE n.nspname = $1 AND c.relname = $2)`, schema, rel).Scan(&exists)
-			if err != nil || exists != f.Expect {
+			if err != nil { // a wrong password must not read as "no matching package"
+				r.Reason = "Datenbank nicht abfragbar (Dienst, Adresse, Rolle oder Passwort in config.json prüfen)"
+				var pe *pgconn.PgError
+				if errors.As(err, &pe) {
+					r.Reason += ", SQLSTATE " + pe.Code
+				}
+				return r
+			}
+			if exists != f.Expect {
 				ok = false
 				break
 			}

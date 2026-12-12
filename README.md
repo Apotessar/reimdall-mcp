@@ -53,12 +53,11 @@ REImdall wird wie REI3 unter Linux installiert, auf demselben Host.
 
 **1. Dateien und Dienst**
 
-Fertige Pakete gibt es in der Alpha noch nicht; gebaut wird mit Go ab 1.27:
+`reimdall_x64_linux.tar.gz` und `SHA256SUMS` von der [Release-Seite](https://github.com/Apotessar/reimdall-mcp/releases) laden (selbst bauen: siehe [Entwicklung](#entwicklung)), dann:
 
 ```sh
-git clone https://github.com/Apotessar/reimdall-mcp && cd reimdall-mcp
-go build -trimpath -ldflags "-X main.appVersion=0.1.0-alpha" -o reimdall .
-sudo mkdir -p /opt/reimdall && sudo cp -r reimdall packages config_template.json LICENSE THIRD_PARTY_LICENSES /opt/reimdall/
+sha256sum -c SHA256SUMS
+sudo mkdir -p /opt/reimdall && sudo tar xzf reimdall_x64_linux.tar.gz -C /opt/reimdall
 cd /opt/reimdall
 sudo cp config_template.json config.json && sudo chmod 600 config.json
 sudo ./reimdall -install && sudo systemctl start reimdall   # nach Schritt 2 und 3
@@ -138,7 +137,7 @@ Go; Regeln für Mitwirkende und KI-Agenten in [AGENTS.md](AGENTS.md), dort auch 
 go vet ./... && go test ./...
 python3 handbook/build.py 3.13 --rei3 /pfad/r3-v3.13.5   # Handbuch ins Versionspaket, prüft alle Verweise auf den REI3-Quellcode
 python3 ui/build.py 3.13 --rei3 /pfad/r3-v3.13.5         # UI-Index für begriff_suchen
-go build -trimpath -ldflags "-X main.appVersion=0.1.0" -o reimdall .
+ci/release.sh 0.1.0-alpha /tmp/release                   # Tests, Linux-Paket und Prüfsumme
 ```
 
 ### Lizenz
@@ -200,12 +199,11 @@ REImdall is installed like REI3 on Linux, on the same host.
 
 **1. Files and service**
 
-There are no prebuilt packages during the alpha; build with Go 1.27 or later:
+Download `reimdall_x64_linux.tar.gz` and `SHA256SUMS` from the [releases page](https://github.com/Apotessar/reimdall-mcp/releases) (to build it yourself see [Development](#development)), then:
 
 ```sh
-git clone https://github.com/Apotessar/reimdall-mcp && cd reimdall-mcp
-go build -trimpath -ldflags "-X main.appVersion=0.1.0-alpha" -o reimdall .
-sudo mkdir -p /opt/reimdall && sudo cp -r reimdall packages config_template.json LICENSE THIRD_PARTY_LICENSES /opt/reimdall/
+sha256sum -c SHA256SUMS
+sudo mkdir -p /opt/reimdall && sudo tar xzf reimdall_x64_linux.tar.gz -C /opt/reimdall
 cd /opt/reimdall
 sudo cp config_template.json config.json && sudo chmod 600 config.json
 sudo ./reimdall -install && sudo systemctl start reimdall   # after steps 2 and 3
@@ -287,7 +285,7 @@ Go; rules for contributors and AI agents in [AGENTS.md](AGENTS.md), including th
 go vet ./... && go test ./...
 python3 handbook/build.py 3.13 --rei3 /path/r3-v3.13.5   # handbook into the version package, checks all references into the REI3 source
 python3 ui/build.py 3.13 --rei3 /path/r3-v3.13.5         # UI index for begriff_suchen
-go build -trimpath -ldflags "-X main.appVersion=0.1.0" -o reimdall .
+ci/release.sh 0.1.0-alpha /tmp/release                   # tests, Linux package and checksum
 ```
 
 ### License
