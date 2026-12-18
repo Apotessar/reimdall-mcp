@@ -6,7 +6,7 @@
 
 ## Deutsch
 
-Anbindung von Claude Code und Qwen Code an einen laufenden REImdall. Installation und `config.json`: siehe [README](README.md#installation).
+Anbindung von Claude Code und Qwen Code an eine laufende REImdall Instanz. Installation und `config.json`: siehe [README](README.md#installation).
 
 | Client | Linux | Windows |
 |---|---|---|
