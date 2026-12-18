@@ -10,8 +10,8 @@ So verbinden Sie Claude Code oder Qwen Code mit einem laufenden REImdall. Instal
 
 | Client | Linux | Windows |
 |---|---|---|
-| Claude Code 2.1.352 (Protokoll 2026-07-28) | getestet 18.12.2026 | ungetestet |
-| Qwen Code 0.29.8 (Protokoll 2025-11-25) | getestet 10.12.2026 | ungetestet |
+| Claude Code 2.1.352 (Protokoll 2026-07-28) | getestet 18.12.2026 | getestet 18.12.2026 (Windows 11 Pro 26200) |
+| Qwen Code 0.29.8 (Protokoll 2025-11-25) | getestet 10.12.2026 | getestet 18.12.2026 (Windows 11 Pro 26200, Node 26) |
 
 Sie brauchen drei Dinge: **Adresse** (`https://<host>:8443/mcp`), **Token** (aus `auth.tokens` in `config.json`) und das **Zertifikat** des Servers.
 
@@ -59,15 +59,17 @@ Der Token gehört nicht in Dateien, die eingecheckt werden. In den Beispielen un
 ### 3. Verbindung prüfen (ohne KI)
 
 ```sh
-curl --cacert ~/.reimdall/reimdall-ca.crt https://<host>:8443/mcp \
+curl -sS --cacert ~/.reimdall/reimdall-ca.crt https://<host>:8443/mcp \
   -H "Authorization: Bearer $REIMDALL_TOKEN" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 ```
 
-Unter Windows in Git Bash ausführen (ungetestet). Erwartet: JSON mit `"instructions":"REImdall liest eine REI3-Instanz …"`. `401` = Token falsch; `self-signed certificate` = Zertifikat nicht angegeben; keine Verbindung = Dienst aus oder Port 8443 in der Firewall gesperrt (REImdall hört auf `web.listen`, Standard `0.0.0.0`).
+Unter Windows in Git Bash ausführen; das mitgelieferte `curl.exe` geht auch, in PowerShell mit `$env:REIMDALL_TOKEN` und dem JSON in einer Datei (`--data-binary '@body.json'`). Erwartet: JSON mit `"instructions":"REImdall liest eine REI3-Instanz …"`. `401` = Token falsch; `self-signed certificate` = Zertifikat nicht angegeben; keine Verbindung = Dienst aus oder Port 8443 in der Firewall gesperrt (REImdall hört auf `web.listen`, Standard `0.0.0.0`).
 
 ### 4a. Claude Code
+
+Unter Windows braucht Claude Code Git für Windows (Git Bash). Der Installer legt `claude.exe` in `%USERPROFILE%\.local\bin` ab, trägt das aber nicht in PATH ein.
 
 Für alle Projekte des Benutzers:
 
@@ -100,7 +102,7 @@ Server aus `.mcp.json` muss man einmal freigeben: `claude` im Projekt starten un
 { "permissions": { "allow": ["mcp__reimdall"] } }
 ```
 
-Prüfen: `claude mcp list` zeigt `reimdall … ✔ Connected`; in einer Sitzung `/mcp`. Claude Code lädt die 26 Werkzeuge bei Bedarf über seine Werkzeugsuche nach, das ist normal.
+Prüfen: `claude mcp list` zeigt `reimdall … ✔ Connected` oder die Ursache des Fehlers; in einer Sitzung `/mcp`. Claude Code lädt die 26 Werkzeuge bei Bedarf über seine Werkzeugsuche nach, das ist normal.
 
 ### 4b. Qwen Code
 
@@ -123,14 +125,14 @@ Prüfen: `claude mcp list` zeigt `reimdall … ✔ Connected`; in einer Sitzung 
 - `$REIMDALL_TOKEN` kann auch in `~/.qwen/.env` stehen, `NODE_EXTRA_CA_CERTS` dagegen nicht (siehe Schritt 2).
 - `trust: true` erspart die Bestätigung jedes Aufrufs; vertretbar, weil REImdall nur liest.
 
-Prüfen: in Qwen Code `/mcp` zeigt `reimdall` als verbunden mit 26 Werkzeugen.
+Prüfen: `qwen mcp list` zeigt `reimdall … Connected`; in Qwen Code zeigt `/mcp` die Werkzeuge.
 
 ### Fehlerbilder
 
 | Symptom | Ursache |
 |---|---|
-| Claude Code: kein reimdall-Werkzeug, keine Meldung; `claude --debug-file f.log` zeigt `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` fehlt oder zeigt auf ein anderes Zertifikat |
-| Qwen Code: `reimdall` „Disconnected“ | wie oben; oft Start ohne Login-Shell, sodass `~/.profile` nicht gelesen wurde |
+| Claude Code: kein reimdall-Werkzeug in der Sitzung, keine Meldung; `claude mcp list` zeigt `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` fehlt oder zeigt auf ein anderes Zertifikat |
+| Qwen Code: `qwen mcp list` zeigt „Disconnected“ | wie oben; oft Start ohne Login-Shell, sodass `~/.profile` nicht gelesen wurde |
 | `HTTP 401`, „Server rejected the configured Authorization header“ | Token falsch oder Variable im Client nicht gesetzt |
 | Zertifikatsfehler trotz `NODE_EXTRA_CA_CERTS` (Name passt nicht) | Adresse nicht im Zertifikat, siehe Schritt 1 |
 | verbunden, aber nur `status_abrufen` arbeitet | kein Versionspaket für diese REI3-Version |
@@ -150,8 +152,8 @@ How to connect Claude Code or Qwen Code to a running REImdall. Installation and 
 
 | Client | Linux | Windows |
 |---|---|---|
-| Claude Code 2.1.352 (protocol 2026-07-28) | tested 2026-12-18 | untested |
-| Qwen Code 0.29.8 (protocol 2025-11-25) | tested 2026-12-10 | untested |
+| Claude Code 2.1.352 (protocol 2026-07-28) | tested 2026-12-18 | tested 2026-12-18 (Windows 11 Pro 26200) |
+| Qwen Code 0.29.8 (protocol 2025-11-25) | tested 2026-12-10 | tested 2026-12-18 (Windows 11 Pro 26200, Node 26) |
 
 You need three things: the **address** (`https://<host>:8443/mcp`), a **token** (from `auth.tokens` in `config.json`) and the server's **certificate**.
 
@@ -199,15 +201,17 @@ Keep the token out of files that get committed. The examples below insert it fro
 ### 3. Check the connection (no AI)
 
 ```sh
-curl --cacert ~/.reimdall/reimdall-ca.crt https://<host>:8443/mcp \
+curl -sS --cacert ~/.reimdall/reimdall-ca.crt https://<host>:8443/mcp \
   -H "Authorization: Bearer $REIMDALL_TOKEN" \
   -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
 ```
 
-On Windows run it in Git Bash (untested). Expected: JSON containing `"instructions":"REImdall liest eine REI3-Instanz …"`. `401` = wrong token; `self-signed certificate` = certificate not given; no connection = service down or port 8443 blocked by the firewall (REImdall listens on `web.listen`, default `0.0.0.0`).
+On Windows run it in Git Bash; the bundled `curl.exe` works too, in PowerShell with `$env:REIMDALL_TOKEN` and the JSON in a file (`--data-binary '@body.json'`). Expected: JSON containing `"instructions":"REImdall liest eine REI3-Instanz …"`. `401` = wrong token; `self-signed certificate` = certificate not given; no connection = service down or port 8443 blocked by the firewall (REImdall listens on `web.listen`, default `0.0.0.0`).
 
 ### 4a. Claude Code
+
+On Windows Claude Code needs Git for Windows (Git Bash). The installer puts `claude.exe` in `%USERPROFILE%\.local\bin` but does not add it to PATH.
 
 For all of the user's projects:
 
@@ -240,7 +244,7 @@ Servers from `.mcp.json` must be approved once: start `claude` in the project an
 { "permissions": { "allow": ["mcp__reimdall"] } }
 ```
 
-Check: `claude mcp list` shows `reimdall … ✔ Connected`; inside a session use `/mcp`. Claude Code loads the 26 tools on demand through its tool search; that is expected.
+Check: `claude mcp list` shows `reimdall … ✔ Connected` or the cause of the failure; inside a session use `/mcp`. Claude Code loads the 26 tools on demand through its tool search; that is expected.
 
 ### 4b. Qwen Code
 
@@ -263,14 +267,14 @@ Check: `claude mcp list` shows `reimdall … ✔ Connected`; inside a session us
 - `$REIMDALL_TOKEN` may also live in `~/.qwen/.env`; `NODE_EXTRA_CA_CERTS` may not (see step 2).
 - `trust: true` skips confirming each call; acceptable because REImdall only reads.
 
-Check: `/mcp` in Qwen Code shows `reimdall` connected with 26 tools.
+Check: `qwen mcp list` shows `reimdall … Connected`; inside Qwen Code `/mcp` lists the tools.
 
 ### Troubleshooting
 
 | Symptom | Cause |
 |---|---|
-| Claude Code: no reimdall tool, no message; `claude --debug-file f.log` shows `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` missing or pointing to another certificate |
-| Qwen Code: `reimdall` "Disconnected" | as above; often started without a login shell, so `~/.profile` was not read |
+| Claude Code: no reimdall tool in the session, no message; `claude mcp list` shows `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` missing or pointing to another certificate |
+| Qwen Code: `qwen mcp list` shows "Disconnected" | as above; often started without a login shell, so `~/.profile` was not read |
 | `HTTP 401`, "Server rejected the configured Authorization header" | wrong token, or variable not set for the client |
 | certificate error despite `NODE_EXTRA_CA_CERTS` (name mismatch) | address not in the certificate, see step 1 |
 | connected, but only `status_abrufen` works | no version package for this REI3 version |

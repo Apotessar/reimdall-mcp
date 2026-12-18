@@ -45,7 +45,7 @@ REImdall läuft als einzelne Go-Binärdatei neben REI3 auf demselben Host und sp
 - **REI3 ab 3.13**, jedes Feature-Release erst mit passendem Versionspaket. Ohne Paket verweigern alle Werkzeuge außer `status_abrufen` die Arbeit.
 - **Anmeldung nur mit Bearer-Tokens**; OAuth folgt später. Benachrichtigungen per Abo gibt es nicht, weil der Server ohne Sitzungen arbeitet – stattdessen `-wache`.
 - **Sprache:** REImdall „hört“ auf Deutsch. Werkzeugnamen, Parameter, Suchbegriffe, Handbuch und Ausgaben sind deutsch (Ausnahme: `begriff_suchen` findet REI3-Oberflächentexte in 12 Sprachen); der englische Teil dieser README ist nur eine Übersetzung der Dokumentation. Fragen an den KI-Assistenten sind in jeder Sprache möglich, die das Modell beherrscht.
-- **Getestet** mit Claude Code 2.1.352 und Qwen Code 0.29.8 unter Linux und REI3 3.13.5; Windows-Clients sind ungetestet.
+- **Getestet** mit Claude Code 2.1.352 und Qwen Code 0.29.8 unter Linux und Windows 11 sowie REI3 3.13.5.
 
 ### Installation
 
@@ -193,7 +193,7 @@ REImdall is a single Go binary that runs next to REI3 on the same host and speak
 - **Preset values.** The `review` role may read preset values; they may contain credentials. REImdall shows them only one at a time (`relation_zeigen vorgabe=…`), clipped to 40 characters, and never for encrypted or secret-sounding attributes (`key`, `token`, `secret`, `pass` …). If that is not enough, remove `app.preset_value.value` from the allow-list.
 - **REI3 3.13 and later**, each feature release only with a matching version package. Without one, every tool except `status_abrufen` refuses to work.
 - **Bearer tokens only**; OAuth will follow. There are no subscription notifications because the server is sessionless – use `-wache` instead.
-- **Tested** with Claude Code 2.1.352 and Qwen Code 0.29.8 on Linux and REI3 3.13.5; Windows clients are untested.
+- **Tested** with Claude Code 2.1.352 and Qwen Code 0.29.8 on Linux and Windows 11, and REI3 3.13.5.
 
 ### Installation
 
