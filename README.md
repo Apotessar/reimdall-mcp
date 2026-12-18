@@ -165,7 +165,7 @@ REImdall is an MCP server that lets an AI assistant analyse a running [REI3](htt
 
 REImdall is a single Go binary that runs next to REI3 on the same host and speaks MCP over Streamable HTTP.
 
-> **Language:** REImdall itself speaks German only. Tool names, parameters, search terms, handbook and output are German (exception: `begriff_suchen` finds REI3 UI texts in 12 languages); this English section only translates the documentation. You can ask your AI assistant in any language the model handles; it has to call REImdall with German terms and translate the answers.
+> **Language:** REImdall itself speaks German only. Tool names, parameters, search terms, handbook and output are German (exception: `begriff_suchen` finds REI3 UI texts in 12 languages); this English section only translates the documentation. Questions to the AI assistant are possible in any language the model handles; it calls REImdall with German terms and translates the answers.
 
 ### Benefits
 

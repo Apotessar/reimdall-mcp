@@ -6,14 +6,14 @@
 
 ## Deutsch
 
-So verbinden Sie Claude Code oder Qwen Code mit einem laufenden REImdall. Installation und `config.json`: siehe [README](README.md#installation).
+Anbindung von Claude Code und Qwen Code an einen laufenden REImdall. Installation und `config.json`: siehe [README](README.md#installation).
 
 | Client | Linux | Windows |
 |---|---|---|
 | Claude Code 2.1.352 (Protokoll 2026-07-28) | getestet 18.12.2026 | getestet 18.12.2026 (Windows 11 Pro 26200) |
 | Qwen Code 0.29.8 (Protokoll 2025-11-25) | getestet 10.12.2026 | getestet 18.12.2026 (Windows 11 Pro 26200, Node 26) |
 
-Sie brauchen drei Dinge: **Adresse** (`https://<host>:8443/mcp`), **Token** (aus `auth.tokens` in `config.json`) und das **Zertifikat** des Servers.
+Benötigt werden drei Dinge: **Adresse** (`https://<host>:8443/mcp`), **Token** (aus `auth.tokens` in `config.json`) und das **Zertifikat** des Servers.
 
 ### 1. Zertifikat holen
 
@@ -71,7 +71,7 @@ Mehrere REImdall-Server: die PEM-Dateien einfach aneinanderhängen (`cat a.crt b
 
 ### 2. Umgebungsvariablen
 
-`NODE_EXTRA_CA_CERTS` wird nur beim **Start** des Clients gelesen. Sie gehört deshalb in die Shell-Umgebung, nicht in eine Datei, die der Client selbst lädt (z. B. `~/.qwen/.env`).
+`NODE_EXTRA_CA_CERTS` wird nur beim **Start** des Clients gelesen. Die Variable gehört deshalb in die Shell-Umgebung, nicht in eine Datei, die der Client selbst lädt (z. B. `~/.qwen/.env`).
 
 Linux (`~/.profile` oder `~/.bashrc`, danach neue Shell; Skripte ohne Login-Shell lesen `~/.profile` nicht):
 
@@ -188,7 +188,7 @@ How to connect Claude Code or Qwen Code to a running REImdall. Installation and 
 | Claude Code 2.1.352 (protocol 2026-07-28) | tested 2026-12-18 | tested 2026-12-18 (Windows 11 Pro 26200) |
 | Qwen Code 0.29.8 (protocol 2025-11-25) | tested 2026-12-10 | tested 2026-12-18 (Windows 11 Pro 26200, Node 26) |
 
-You need three things: the **address** (`https://<host>:8443/mcp`), a **token** (from `auth.tokens` in `config.json`) and the server's **certificate**.
+Three things are needed: the **address** (`https://<host>:8443/mcp`), a **token** (from `auth.tokens` in `config.json`) and the server's **certificate**.
 
 ### 1. Fetch the certificate
 
@@ -200,7 +200,7 @@ The certificate is only valid for the names it contains: host name, `localhost` 
 openssl x509 -in /opt/reimdall/data/cert.crt -noout -ext subjectAltName
 ```
 
-The address used by the client must be one of these. For another DNS name, set your own certificate in `web.cert`/`web.key`, or delete `data/cert.*` and restart REImdall on a host whose name matches.
+The address used by the client must be one of these. For another DNS name, configure a dedicated certificate in `web.cert`/`web.key`, or delete `data/cert.*` and restart REImdall on a host whose name matches.
 
 **Option A – with SSH access to the server** (Linux and Windows 10/11 with OpenSSH):
 
@@ -349,5 +349,5 @@ Check: `qwen mcp list` shows `reimdall … Connected`; inside Qwen Code `/mcp` l
 
 ### Usage notes
 
-- REImdall speaks German. Ask in any language; the model calls the tools with German terms. The server instructions tell the model where to start; no `CLAUDE.md`/`QWEN.md` of your own is needed.
+- REImdall speaks German. Questions may be asked in any language; the model calls the tools with German terms. The server instructions tell the model where to start; no separate `CLAUDE.md`/`QWEN.md` is needed.
 - A good first question: "How is the REI3 instance doing?" (→ `gesundheit_pruefen`) or "What changed in the Builder?" (→ `aenderungen`).
