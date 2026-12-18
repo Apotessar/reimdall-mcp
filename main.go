@@ -9,12 +9,9 @@ import (
 	"log"
 	"maps"
 	"os"
-	"os/signal"
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/kardianos/service"
@@ -24,7 +21,6 @@ import (
 	"reimdall/server"
 	"reimdall/tools"
 	"reimdall/versionpkg"
-	"reimdall/wache"
 )
 
 // Set at build time: -ldflags "-X main.appVersion=0.1.0".
@@ -33,9 +29,6 @@ var appVersion = "0.0.0-dev"
 type cli struct {
 	config, provision, instance, profile, pkg, db, serviceName   string
 	finish, version, run, install, uninstall, start, stop, debug bool
-	wache, ca                                                    string
-	interval                                                     time.Duration
-	noNotify                                                     bool
 }
 
 func main() {
@@ -55,23 +48,7 @@ func main() {
 	flag.BoolVar(&c.start, "start", false, "Start REImdall service")
 	flag.BoolVar(&c.stop, "stop", false, "Stop REImdall service")
 	flag.StringVar(&c.serviceName, "servicename", "reimdall", "Name of the service to manage")
-	flag.StringVar(&c.wache, "wache", "", "Watch a REImdall server from the developer's machine: MCP URL, e.g. https://host:8443/mcp (token from REIMDALL_TOKEN)")
-	flag.StringVar(&c.ca, "ca", "", "With -wache: PEM file of the server certificate")
-	flag.DurationVar(&c.interval, "interval", 15*time.Second, "With -wache: polling interval")
-	flag.BoolVar(&c.noNotify, "no-notify", false, "With -wache: console only, no desktop notification")
 	flag.Parse()
-
-	if c.wache != "" { // client mode: no config, paths relative to the current directory
-		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		err := wache.Run(ctx, wache.Options{URL: c.wache, Token: os.Getenv("REIMDALL_TOKEN"), CAFile: c.ca,
-			Interval: c.interval, Notify: !c.noNotify, Version: appVersion})
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
-			os.Exit(1)
-		}
-		return
-	}
 
 	// Relative paths in config.json are relative to the binary, as with REI3.
 	if exe, err := os.Executable(); err == nil {

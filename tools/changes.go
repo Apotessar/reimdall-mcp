@@ -576,7 +576,7 @@ func (d *Deps) changes(ctx context.Context, _ *mcp.CallToolRequest, a ChangesArg
 		return nil, ChangesOut{Instanz: a.Instanz}, err
 	}
 	out, err := d.changeReport(ctx, a)
-	if err == nil && a.Format == "json" { // for programs (reimdall -wache): data as structuredContent, short text
+	if err == nil && a.Format == "json" { // for programs: data as structuredContent, short text
 		return &mcp.CallToolResult{StructuredContent: out}, ChangesOut{Instanz: out.Instanz, Stand: out.Stand,
 			Hinweis: fmt.Sprintf("%d Änderungen, %d Befunde als structuredContent", len(out.Aenderungen), len(out.Befunde))}, nil
 	}

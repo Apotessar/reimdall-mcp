@@ -28,7 +28,7 @@ Numbers such as U23 or O4 refer to the project's internal decision log.
 ## Tool output
 
 - Compact indented text (`tools/render.go`, decision U23): grouped (relation → attributes), long objects with a one-line `String()`. Clients such as Qwen Code pass `structuredContent` to the model too, and JSON escapes code.
-- Single exception: `format=json` (`aenderungen` for `reimdall -wache`, `objekt_zeigen`) returns `structuredContent` with a one-line text, for programs. Add it elsewhere only together with a program that reads it.
+- Single exception: `format=json` (`aenderungen`, `objekt_zeigen`) returns `structuredContent` with a one-line text, for programs. Add it elsewhere only together with a program that reads it. `aenderungen format=json` stays without such a program since the watch client `reimdall -wache` was removed (decision U31): its data is kept for a future use case.
 - Object IDs may be shortened to 8 hex digits (`ind_d98fa6a4`); `objekt_aufloesen` accepts both forms.
 - An unknown module name is an error listing all modules (`checkModule`), never an empty answer.
 - New tools go into `toolSet` in `server/server.go` with their profile, and into the server instructions.

@@ -43,7 +43,7 @@ REImdall läuft als einzelne Go-Binärdatei neben REI3 auf demselben Host und sp
 - **Ein Host, eine Instanz.** REImdall läuft auf dem Host der REI3-Instanz und liest genau diese. Ein zentraler REImdall für entfernte REI3-Server ist nicht vorgesehen: Die interne Rolle `konfig` darf `instance.config` ganz lesen, die Begrenzung auf freigegebene Einstellungen erzwingt der Code, nicht die Datenbank. Auf dem REI3-Host liegt ohnehin REI3s eigene `config.json` mit vollen Datenbankrechten; auf einem fremden Host wäre das ein Weg zu `tokenSecret`.
 - **Werte von Vorgabedatensätzen.** Die Rolle `review` darf Preset-Werte lesen; sie können Zugangsdaten enthalten. REImdall zeigt sie nur einzeln (`relation_zeigen vorgabe=…`), gekürzt auf 40 Zeichen und nie bei verschlüsselten oder nach Geheimnis klingenden Attributen (`key`, `token`, `secret`, `pass` …). Wem das nicht reicht, der nimmt `app.preset_value.value` aus der Positivliste.
 - **REI3 ab 3.13**, jedes Feature-Release erst mit passendem Versionspaket. Ohne Paket verweigern alle Werkzeuge außer `status_abrufen` die Arbeit.
-- **Anmeldung nur mit Bearer-Tokens**; OAuth folgt später. Benachrichtigungen per Abo gibt es nicht, weil der Server ohne Sitzungen arbeitet – stattdessen `-wache`.
+- **Anmeldung nur mit Bearer-Tokens**; OAuth folgt später. Benachrichtigungen per Abo gibt es nicht, weil der Server ohne Sitzungen arbeitet; Änderungen holt ein Client mit `aenderungen` ab (Merkpunkt `seit`, auch `format=json`).
 - **Sprache:** REImdall „hört“ auf Deutsch. Werkzeugnamen, Parameter, Suchbegriffe, Handbuch und Ausgaben sind deutsch (Ausnahme: `begriff_suchen` findet REI3-Oberflächentexte in 12 Sprachen); der englische Teil dieser README ist nur eine Übersetzung der Dokumentation. Fragen an den KI-Assistenten sind in jeder Sprache möglich, die das Modell beherrscht.
 - **Getestet** mit Claude Code 2.1.352 und Qwen Code 0.29.8 unter Linux und Windows 11 sowie REI3 3.13.5.
 
@@ -89,15 +89,6 @@ Die Verbindung läuft über `localhost`; die übliche Zeile `host all all 127.0.
 **4. MCP-Client verbinden**
 
 Endpunkt `https://<host>:8443/mcp`, Header `Authorization: Bearer <token>`. Protokollrevision 2026-07-28, für heutige Clients (Qwen Code, opencode) auch 2025-11-25. Der Client muss dem selbstsignierten Zertifikat `data/cert.crt` vertrauen (`NODE_EXTRA_CA_CERTS`). Schritt für Schritt für Claude Code und Qwen Code unter Linux und Windows, mit Verbindungstest und Fehlerbildern: [CLIENTS.md](CLIENTS.md#deutsch).
-
-**Wache am Entwicklerrechner** (optional): dieselbe Binärdatei meldet Befunde der Stufe FEHLER als Desktop-Meldung, sobald im Builder 30 s nicht mehr gespeichert wurde – ohne LLM.
-
-```sh
-export REIMDALL_TOKEN=…   # Token mit Profil review
-./reimdall -wache https://<host>:8443/mcp -ca reimdall-ca.crt   # -interval 15s, -no-notify
-```
-
-`reimdall-ca.crt` ist `data/cert.crt` vom Server. Die Wache gibt es nur für Linux; Desktop-Meldungen über `notify-send`.
 
 ### Werkzeuge
 
@@ -192,7 +183,7 @@ REImdall is a single Go binary that runs next to REI3 on the same host and speak
 - **One host, one instance.** REImdall runs on the host of the REI3 instance and reads exactly that one. A central REImdall for remote REI3 servers is not supported: the internal role `konfig` may read all of `instance.config`, and the limit to approved settings is enforced in code, not in the database. On the REI3 host, REI3's own `config.json` with full database rights is present anyway; on another host this would be a path to `tokenSecret`.
 - **Preset values.** The `review` role may read preset values; they may contain credentials. REImdall shows them only one at a time (`relation_zeigen vorgabe=…`), clipped to 40 characters, and never for encrypted or secret-sounding attributes (`key`, `token`, `secret`, `pass` …). If that is not enough, remove `app.preset_value.value` from the allow-list.
 - **REI3 3.13 and later**, each feature release only with a matching version package. Without one, every tool except `status_abrufen` refuses to work.
-- **Bearer tokens only**; OAuth will follow. There are no subscription notifications because the server is sessionless – use `-wache` instead.
+- **Bearer tokens only**; OAuth will follow. There are no subscription notifications because the server is sessionless; a client fetches changes with `aenderungen` (checkpoint `seit`, also `format=json`).
 - **Tested** with Claude Code 2.1.352 and Qwen Code 0.29.8 on Linux and Windows 11, and REI3 3.13.5.
 
 ### Installation
@@ -237,15 +228,6 @@ The connection uses `localhost`; the usual `host all all 127.0.0.1/32 scram-sha-
 **4. Connect an MCP client**
 
 Endpoint `https://<host>:8443/mcp`, header `Authorization: Bearer <token>`. Protocol revision 2026-07-28, for current clients (Qwen Code, opencode) also 2025-11-25. The client must trust the self-signed certificate `data/cert.crt` (`NODE_EXTRA_CA_CERTS`). Step by step for Claude Code and Qwen Code on Linux and Windows, with a connection test and troubleshooting: [CLIENTS.md](CLIENTS.md#english).
-
-**Watch on the developer's machine** (optional): the same binary reports FEHLER findings as desktop notifications once nothing has been saved in the Builder for 30 s – no LLM involved.
-
-```sh
-export REIMDALL_TOKEN=…   # token with profile review
-./reimdall -wache https://<host>:8443/mcp -ca reimdall-ca.crt   # -interval 15s, -no-notify
-```
-
-`reimdall-ca.crt` is `data/cert.crt` from the server. The watch is available for Linux only; desktop notifications via `notify-send`.
 
 ### Tools
 
