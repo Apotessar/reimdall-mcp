@@ -12,6 +12,9 @@ Anbindung von Claude Code und Qwen Code an eine laufende REImdall Instanz. Insta
 |---|---|---|
 | Claude Code 2.1.352 (Protokoll 2026-07-28) | getestet 18.12.2026 | getestet 18.12.2026 (Windows 11 Pro 26200) |
 | Qwen Code 0.29.8 (Protokoll 2025-11-25) | getestet 10.12.2026 | getestet 18.12.2026 (Windows 11 Pro 26200, Node 26) |
+| Claude Desktop 19.28495.1, Code-Bereich | ungetestet | getestet 19.12.2026 (Abschnitt 4c) |
+| Claude Desktop 19.28495.1, Chat | ungetestet | nicht ohne Token im Klartext (Abschnitt 4c) |
+| Qwen Code Desktop 0.30.3 | ungetestet | getestet 18.12.2026 (Abschnitt 4d) |
 
 Benötigt werden drei Dinge: **Adresse** (`https://<host>:8443/mcp`), **Token** (aus `auth.tokens` in `config.json`) und das **Zertifikat** des Servers.
 
@@ -157,8 +160,37 @@ Prüfen: `claude mcp list` zeigt `reimdall … ✔ Connected` oder die Ursache d
 - `httpUrl` (nicht `url`): `url` meint bei Qwen Code das veraltete HTTP+SSE, das REImdall nicht spricht.
 - `$REIMDALL_TOKEN` kann auch in `~/.qwen/.env` stehen, `NODE_EXTRA_CA_CERTS` dagegen nicht (siehe Schritt 2).
 - `trust: true` erspart die Bestätigung jedes Aufrufs; vertretbar, weil REImdall nur liest.
+- Laut Qwen-Doku verbindet sich Qwen Code in einem nicht vertrauenswürdigen Ordner (Ordnerfreigabe aktiv) mit keinem MCP-Server, auch nicht mit denen aus `~/.qwen/settings.json`.
+
+Gleichwertig per Befehl (einfache Anführungszeichen, damit der Platzhalter wörtlich gespeichert wird):
+
+```sh
+qwen mcp add --transport http --scope user --trust reimdall https://<host>:8443/mcp \
+  --header 'Authorization: Bearer ${REIMDALL_TOKEN}'
+```
+
+Mit `--scope project` landet der Eintrag in `.qwen/settings.json` des Projekts und muss mit `qwen mcp approve reimdall` freigegeben werden. Die Freigabe hängt am eingesetzten Token: Nach einem Tokenwechsel steht der Server wieder auf „Pending approval“.
 
 Prüfen: `qwen mcp list` zeigt `reimdall … Connected`; in Qwen Code zeigt `/mcp` die Werkzeuge.
+
+### 4c. Claude Desktop
+
+**Code-Bereich** (getestet unter Windows): Er übernimmt die mit `claude mcp add --scope user` angelegten Server aus `~/.claude.json` **nicht** und gibt `NODE_EXTRA_CA_CERTS` aus den Benutzervariablen nicht an die Sitzung weiter. Es funktioniert so:
+
+1. Im Projektordner eine `.mcp.json` wie in Abschnitt 4a anlegen (`${REIMDALL_TOKEN}` wird aus den Benutzervariablen ersetzt).
+2. Das Zertifikat in `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`) eintragen; die CLI nutzt den Eintrag ebenfalls:
+
+   ```json
+   { "env": { "NODE_EXTRA_CA_CERTS": "C:\\Users\\<user>\\.reimdall\\reimdall-ca.crt" } }
+   ```
+
+3. Claude Desktop ganz beenden (Infobereich → Beenden) und neu starten, im Code-Bereich eine Sitzung **in diesem Ordner** öffnen (nicht ohne Ordner) und den Server `reimdall` freigeben.
+
+**Chat** (getestet unter Windows): Ein Custom Connector (Einstellungen → Connectors) ist ausgeschlossen: Die Verbindung geht von Anthropics Cloud aus, braucht eine öffentliche Adresse und Port 443. Lokale Server in `claude_desktop_config.json` (`%APPDATA%\Claude\`) sind nur als Programm vorgesehen, für REImdall also über eine Brücke wie `npx mcp-remote <url> --header …`. Claude Desktop gibt diesen Programmen aber weder Benutzervariablen weiter noch ersetzt es Platzhalter in ihrem `env`-Block; der Token müsste im Klartext in der Datei stehen. Ohne Token weicht `mcp-remote` auf OAuth aus und scheitert an der Registrierung (`HTTP 404`). Diese Variante wird hier nicht empfohlen.
+
+### 4d. Qwen Code Desktop
+
+Getestet unter Windows: Qwen Code Desktop bringt eine eigene Laufzeit mit, nutzt aber dasselbe `%USERPROFILE%\.qwen` wie die CLI. Server und Modell aus Abschnitt 4b gelten ohne weitere Einrichtung, die Benutzervariablen (`NODE_EXTRA_CA_CERTS`, `REIMDALL_TOKEN`) kommen an. Standard-Arbeitsordner ist `Documents\Qwen`.
 
 ### Fehlerbilder
 
@@ -166,6 +198,8 @@ Prüfen: `qwen mcp list` zeigt `reimdall … Connected`; in Qwen Code zeigt `/mc
 |---|---|
 | Claude Code: kein reimdall-Werkzeug in der Sitzung, keine Meldung; `claude mcp list` zeigt `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` fehlt oder zeigt auf ein anderes Zertifikat |
 | Qwen Code: `qwen mcp list` zeigt „Disconnected“ | wie oben; unter Linux oft Start ohne Login-Shell, sodass `~/.profile` nicht gelesen wurde; unter Windows nach `setx` kein neues Terminal geöffnet |
+| Claude Desktop, Code-Bereich: „unable to verify the first certificate“ | `NODE_EXTRA_CA_CERTS` fehlt im `env`-Block von `~/.claude/settings.json` (Abschnitt 4c) |
+| Claude Desktop, Code-Bereich: kein reimdall-Werkzeug | Server nur in `~/.claude.json` statt in `.mcp.json` des Ordners, oder Sitzung ohne Ordner |
 | `HTTP 401`, „Server rejected the configured Authorization header“ | Token falsch oder Variable im Client nicht gesetzt |
 | Zertifikatsfehler trotz `NODE_EXTRA_CA_CERTS` (Name passt nicht) | Adresse nicht im Zertifikat, siehe Schritt 1 |
 | verbunden, aber nur `status_abrufen` arbeitet | kein Versionspaket für diese REI3-Version |
@@ -187,6 +221,9 @@ How to connect Claude Code or Qwen Code to a running REImdall. Installation and 
 |---|---|---|
 | Claude Code 2.1.352 (protocol 2026-07-28) | tested 2026-12-18 | tested 2026-12-18 (Windows 11 Pro 26200) |
 | Qwen Code 0.29.8 (protocol 2025-11-25) | tested 2026-12-10 | tested 2026-12-18 (Windows 11 Pro 26200, Node 26) |
+| Claude Desktop 19.28495.1, Code tab | untested | tested 2026-12-19 (section 4c) |
+| Claude Desktop 19.28495.1, chat | untested | not without a plain-text token (section 4c) |
+| Qwen Code Desktop 0.30.3 | untested | tested 2026-12-18 (section 4d) |
 
 Three things are needed: the **address** (`https://<host>:8443/mcp`), a **token** (from `auth.tokens` in `config.json`) and the server's **certificate**.
 
@@ -332,8 +369,37 @@ Check: `claude mcp list` shows `reimdall … ✔ Connected` or the cause of the 
 - `httpUrl` (not `url`): in Qwen Code `url` means the deprecated HTTP+SSE transport, which REImdall does not speak.
 - `$REIMDALL_TOKEN` may also live in `~/.qwen/.env`; `NODE_EXTRA_CA_CERTS` may not (see step 2).
 - `trust: true` skips confirming each call; acceptable because REImdall only reads.
+- According to the Qwen docs, in an untrusted folder (folder trust enabled) Qwen Code connects to no MCP server, including those from `~/.qwen/settings.json`.
+
+Equivalent as a command (single quotes keep the placeholder literal):
+
+```sh
+qwen mcp add --transport http --scope user --trust reimdall https://<host>:8443/mcp \
+  --header 'Authorization: Bearer ${REIMDALL_TOKEN}'
+```
+
+With `--scope project` the entry goes to the project's `.qwen/settings.json` and must be approved with `qwen mcp approve reimdall`. The approval is bound to the resolved token: after a token change the server is back to "Pending approval".
 
 Check: `qwen mcp list` shows `reimdall … Connected`; inside Qwen Code `/mcp` lists the tools.
+
+### 4c. Claude Desktop
+
+**Code tab** (tested on Windows): it does **not** pick up servers added with `claude mcp add --scope user` (`~/.claude.json`), and it does not pass `NODE_EXTRA_CA_CERTS` from the user environment to the session. This works:
+
+1. Create a `.mcp.json` in the project folder as in section 4a (`${REIMDALL_TOKEN}` is resolved from the user environment).
+2. Add the certificate to `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`); the CLI uses this entry too:
+
+   ```json
+   { "env": { "NODE_EXTRA_CA_CERTS": "C:\\Users\\<user>\\.reimdall\\reimdall-ca.crt" } }
+   ```
+
+3. Quit Claude Desktop completely (tray → Quit), start it again, open a Code session **in this folder** (not without a folder) and approve the server `reimdall`.
+
+**Chat** (tested on Windows): a custom connector (Settings → Connectors) is ruled out: the connection comes from Anthropic's cloud and needs a public address and port 443. Local servers in `claude_desktop_config.json` (`%APPDATA%\Claude\`) are programs only, so REImdall needs a bridge such as `npx mcp-remote <url> --header …`. Claude Desktop, however, neither passes user environment variables to these programs nor expands placeholders in their `env` block; the token would have to be stored in plain text in the file. Without a token `mcp-remote` falls back to OAuth and fails at client registration (`HTTP 404`). This variant is not recommended here.
+
+### 4d. Qwen Code Desktop
+
+Tested on Windows: Qwen Code Desktop ships its own runtime but uses the same `%USERPROFILE%\.qwen` as the CLI. Server and model from section 4b apply without further setup, and the user environment variables (`NODE_EXTRA_CA_CERTS`, `REIMDALL_TOKEN`) arrive. The default working folder is `Documents\Qwen`.
 
 ### Troubleshooting
 
@@ -341,6 +407,8 @@ Check: `qwen mcp list` shows `reimdall … Connected`; inside Qwen Code `/mcp` l
 |---|---|
 | Claude Code: no reimdall tool in the session, no message; `claude mcp list` shows `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` missing or pointing to another certificate |
 | Qwen Code: `qwen mcp list` shows "Disconnected" | as above; on Linux often started without a login shell, so `~/.profile` was not read; on Windows no new terminal opened after `setx` |
+| Claude Desktop, Code tab: "unable to verify the first certificate" | `NODE_EXTRA_CA_CERTS` missing from the `env` block of `~/.claude/settings.json` (section 4c) |
+| Claude Desktop, Code tab: no reimdall tool | server only in `~/.claude.json` instead of the folder's `.mcp.json`, or session without a folder |
 | `HTTP 401`, "Server rejected the configured Authorization header" | wrong token, or variable not set for the client |
 | certificate error despite `NODE_EXTRA_CA_CERTS` (name mismatch) | address not in the certificate, see step 1 |
 | connected, but only `status_abrufen` works | no version package for this REI3 version |
