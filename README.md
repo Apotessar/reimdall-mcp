@@ -3,7 +3,7 @@
 > *The sentinel for your REI3 development instances. Sounds the Gjallarhorn before Ragnarök hits production.*
 
 **Status:** Alpha – nutzbar, Änderungen jederzeit möglich · alpha – usable, may change at any time  
-**Lizenz / License:** [MIT](LICENSE) · [COMPONENTS.md](COMPONENTS.md) · [BENCHMARK.md](BENCHMARK.md)
+**Lizenz / License:** [MIT](LICENSE) · [COMPONENTS.md](COMPONENTS.md) · [BENCHMARK.md](BENCHMARK.md) · [CLIENTS.md](CLIENTS.md)
 
 REImdall ist ein unabhängiges Projekt und nicht mit den Entwicklern von REI3 verbunden. · REImdall is an independent project and not affiliated with the developers of REI3.
 
@@ -45,7 +45,7 @@ REImdall läuft als einzelne Go-Binärdatei neben REI3 auf demselben Host und sp
 - **REI3 ab 3.13**, jedes Feature-Release erst mit passendem Versionspaket. Ohne Paket verweigern alle Werkzeuge außer `status_abrufen` die Arbeit.
 - **Anmeldung nur mit Bearer-Tokens**; OAuth folgt später. Benachrichtigungen per Abo gibt es nicht, weil der Server ohne Sitzungen arbeitet – stattdessen `-wache`.
 - **Sprache:** REImdall „hört“ auf Deutsch. Werkzeugnamen, Parameter, Suchbegriffe, Handbuch und Ausgaben sind deutsch (Ausnahme: `begriff_suchen` findet REI3-Oberflächentexte in 12 Sprachen); der englische Teil dieser README ist nur eine Übersetzung der Dokumentation. Fragen an den KI-Assistenten sind in jeder Sprache möglich, die das Modell beherrscht.
-- **Getestet** mit Qwen Code 0.29.8 und REI3 3.13.5.
+- **Getestet** mit Claude Code 2.1.352 und Qwen Code 0.29.8 unter Linux und REI3 3.13.5; Windows-Clients sind ungetestet.
 
 ### Installation
 
@@ -88,7 +88,7 @@ Die Verbindung läuft über `localhost`; die übliche Zeile `host all all 127.0.
 
 **4. MCP-Client verbinden**
 
-Endpunkt `https://<host>:8443/mcp`, Header `Authorization: Bearer <token>`. Protokollrevision 2026-07-28, für heutige Clients (Qwen Code, opencode) auch 2025-11-25.
+Endpunkt `https://<host>:8443/mcp`, Header `Authorization: Bearer <token>`. Protokollrevision 2026-07-28, für heutige Clients (Qwen Code, opencode) auch 2025-11-25. Der Client muss dem selbstsignierten Zertifikat `data/cert.crt` vertrauen (`NODE_EXTRA_CA_CERTS`). Schritt für Schritt für Claude Code und Qwen Code unter Linux und Windows, mit Verbindungstest und Fehlerbildern: [CLIENTS.md](CLIENTS.md#deutsch).
 
 **Wache am Entwicklerrechner** (optional): dieselbe Binärdatei meldet Befunde der Stufe FEHLER als Desktop-Meldung, sobald im Builder 30 s nicht mehr gespeichert wurde – ohne LLM.
 
@@ -96,6 +96,8 @@ Endpunkt `https://<host>:8443/mcp`, Header `Authorization: Bearer <token>`. Prot
 export REIMDALL_TOKEN=…   # Token mit Profil review
 ./reimdall -wache https://<host>:8443/mcp -ca reimdall-ca.crt   # -interval 15s, -no-notify
 ```
+
+`reimdall-ca.crt` ist `data/cert.crt` vom Server. Die Wache gibt es nur für Linux; Desktop-Meldungen über `notify-send`.
 
 ### Werkzeuge
 
@@ -191,7 +193,7 @@ REImdall is a single Go binary that runs next to REI3 on the same host and speak
 - **Preset values.** The `review` role may read preset values; they may contain credentials. REImdall shows them only one at a time (`relation_zeigen vorgabe=…`), clipped to 40 characters, and never for encrypted or secret-sounding attributes (`key`, `token`, `secret`, `pass` …). If that is not enough, remove `app.preset_value.value` from the allow-list.
 - **REI3 3.13 and later**, each feature release only with a matching version package. Without one, every tool except `status_abrufen` refuses to work.
 - **Bearer tokens only**; OAuth will follow. There are no subscription notifications because the server is sessionless – use `-wache` instead.
-- **Tested** with Qwen Code 0.29.8 and REI3 3.13.5.
+- **Tested** with Claude Code 2.1.352 and Qwen Code 0.29.8 on Linux and REI3 3.13.5; Windows clients are untested.
 
 ### Installation
 
@@ -234,7 +236,7 @@ The connection uses `localhost`; the usual `host all all 127.0.0.1/32 scram-sha-
 
 **4. Connect an MCP client**
 
-Endpoint `https://<host>:8443/mcp`, header `Authorization: Bearer <token>`. Protocol revision 2026-07-28, for current clients (Qwen Code, opencode) also 2025-11-25.
+Endpoint `https://<host>:8443/mcp`, header `Authorization: Bearer <token>`. Protocol revision 2026-07-28, for current clients (Qwen Code, opencode) also 2025-11-25. The client must trust the self-signed certificate `data/cert.crt` (`NODE_EXTRA_CA_CERTS`). Step by step for Claude Code and Qwen Code on Linux and Windows, with a connection test and troubleshooting: [CLIENTS.md](CLIENTS.md#english).
 
 **Watch on the developer's machine** (optional): the same binary reports FEHLER findings as desktop notifications once nothing has been saved in the Builder for 30 s – no LLM involved.
 
@@ -242,6 +244,8 @@ Endpoint `https://<host>:8443/mcp`, header `Authorization: Bearer <token>`. Prot
 export REIMDALL_TOKEN=…   # token with profile review
 ./reimdall -wache https://<host>:8443/mcp -ca reimdall-ca.crt   # -interval 15s, -no-notify
 ```
+
+`reimdall-ca.crt` is `data/cert.crt` from the server. The watch is available for Linux only; desktop notifications via `notify-send`.
 
 ### Tools
 

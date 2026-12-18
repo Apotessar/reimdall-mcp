@@ -1,0 +1,283 @@
+# MCP-Clients anbinden · Connecting MCP clients
+
+[Deutsch](#deutsch) · [English](#english)
+
+---
+
+## Deutsch
+
+So verbinden Sie Claude Code oder Qwen Code mit einem laufenden REImdall. Installation und `config.json`: siehe [README](README.md#installation).
+
+| Client | Linux | Windows |
+|---|---|---|
+| Claude Code 2.1.352 (Protokoll 2026-07-28) | getestet 18.12.2026 | ungetestet |
+| Qwen Code 0.29.8 (Protokoll 2025-11-25) | getestet 10.12.2026 | ungetestet |
+
+Sie brauchen drei Dinge: **Adresse** (`https://<host>:8443/mcp`), **Token** (aus `auth.tokens` in `config.json`) und das **Zertifikat** des Servers.
+
+### 1. Zertifikat holen
+
+REImdall erzeugt beim ersten Start ein selbstsigniertes Zertifikat `/opt/reimdall/data/cert.crt`. Beide Clients laufen auf Node.js bzw. dessen TLS-Stack und lehnen es ab, solange es ihnen nicht als vertrauenswürdig bekannt gemacht wird. `NODE_TLS_REJECT_UNAUTHORIZED=0` ist kein Ersatz: Es schaltet die Prüfung für alle Verbindungen ab.
+
+Das Zertifikat gilt nur für die Namen, die es enthält: Hostname, `localhost` und die IP-Adressen beim ersten Start. Prüfen auf dem Server:
+
+```sh
+openssl x509 -in /opt/reimdall/data/cert.crt -noout -ext subjectAltName
+```
+
+Die Adresse im Client muss einer dieser Einträge sein. Für einen anderen DNS-Namen: eigenes Zertifikat in `web.cert`/`web.key` eintragen oder `data/cert.*` löschen und REImdall auf einem Host neu starten, dessen Hostname passt.
+
+Kopieren (Linux und Windows 10/11 mit OpenSSH):
+
+```sh
+mkdir -p ~/.reimdall && scp <user>@<host>:/opt/reimdall/data/cert.crt ~/.reimdall/reimdall-ca.crt   # Linux
+mkdir -Force $HOME\.reimdall; scp <user>@<host>:/opt/reimdall/data/cert.crt $HOME\.reimdall\reimdall-ca.crt   # Windows PowerShell
+```
+
+Mehrere REImdall-Server: die PEM-Dateien einfach aneinanderhängen (`cat a.crt b.crt > reimdall-ca.crt`).
+
+### 2. Umgebungsvariablen
+
+`NODE_EXTRA_CA_CERTS` wird nur beim **Start** des Clients gelesen. Sie gehört deshalb in die Shell-Umgebung, nicht in eine Datei, die der Client selbst lädt (z. B. `~/.qwen/.env`).
+
+Linux (`~/.profile` oder `~/.bashrc`, danach neue Shell; Skripte ohne Login-Shell lesen `~/.profile` nicht):
+
+```sh
+export NODE_EXTRA_CA_CERTS=$HOME/.reimdall/reimdall-ca.crt
+export REIMDALL_TOKEN=<token>
+```
+
+Windows (dauerhaft für den Benutzer, danach neues Terminal):
+
+```powershell
+setx NODE_EXTRA_CA_CERTS "$HOME\.reimdall\reimdall-ca.crt"
+setx REIMDALL_TOKEN "<token>"
+```
+
+Der Token gehört nicht in Dateien, die eingecheckt werden. In den Beispielen unten wird er über die Umgebungsvariable eingesetzt.
+
+### 3. Verbindung prüfen (ohne KI)
+
+```sh
+curl --cacert ~/.reimdall/reimdall-ca.crt https://<host>:8443/mcp \
+  -H "Authorization: Bearer $REIMDALL_TOKEN" \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
+```
+
+Unter Windows in Git Bash ausführen (ungetestet). Erwartet: JSON mit `"instructions":"REImdall liest eine REI3-Instanz …"`. `401` = Token falsch; `self-signed certificate` = Zertifikat nicht angegeben; keine Verbindung = Dienst aus oder Port 8443 in der Firewall gesperrt (REImdall hört auf `web.listen`, Standard `0.0.0.0`).
+
+### 4a. Claude Code
+
+Für alle Projekte des Benutzers:
+
+```sh
+claude mcp add --transport http --scope user reimdall https://<host>:8443/mcp \
+  --header 'Authorization: Bearer ${REIMDALL_TOKEN}'
+```
+
+Die einfachen Anführungszeichen sind wichtig: So landet `${REIMDALL_TOKEN}` wörtlich in der Konfiguration und wird erst beim Verbinden ersetzt, der Token steht nicht in der Datei. Unter Windows PowerShell ebenfalls einfache Anführungszeichen verwenden.
+
+Alternativ für ein Projekt (`--scope project`) eine `.mcp.json` im Projektverzeichnis:
+
+```json
+{
+  "mcpServers": {
+    "reimdall": {
+      "type": "http",
+      "url": "https://<host>:8443/mcp",
+      "headers": { "Authorization": "Bearer ${REIMDALL_TOKEN}" }
+    }
+  }
+}
+```
+
+Server aus `.mcp.json` muss man einmal freigeben: `claude` im Projekt starten und bestätigen. Bis dahin zeigt `claude mcp list` „Pending approval“.
+
+**Werkzeuge freigeben** (REImdall liest nur): in `.claude/settings.json` bzw. `~/.claude/settings.json`
+
+```json
+{ "permissions": { "allow": ["mcp__reimdall"] } }
+```
+
+Prüfen: `claude mcp list` zeigt `reimdall … ✔ Connected`; in einer Sitzung `/mcp`. Claude Code lädt die 26 Werkzeuge bei Bedarf über seine Werkzeugsuche nach, das ist normal.
+
+### 4b. Qwen Code
+
+`~/.qwen/settings.json` (Windows: `%USERPROFILE%\.qwen\settings.json`):
+
+```json
+{
+  "mcpServers": {
+    "reimdall": {
+      "httpUrl": "https://<host>:8443/mcp",
+      "headers": { "Authorization": "Bearer $REIMDALL_TOKEN" },
+      "timeout": 60000,
+      "trust": true
+    }
+  }
+}
+```
+
+- `httpUrl` (nicht `url`): `url` meint bei Qwen Code das veraltete HTTP+SSE, das REImdall nicht spricht.
+- `$REIMDALL_TOKEN` kann auch in `~/.qwen/.env` stehen, `NODE_EXTRA_CA_CERTS` dagegen nicht (siehe Schritt 2).
+- `trust: true` erspart die Bestätigung jedes Aufrufs; vertretbar, weil REImdall nur liest.
+
+Prüfen: in Qwen Code `/mcp` zeigt `reimdall` als verbunden mit 26 Werkzeugen.
+
+### Fehlerbilder
+
+| Symptom | Ursache |
+|---|---|
+| Claude Code: kein reimdall-Werkzeug, keine Meldung; `claude --debug-file f.log` zeigt `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` fehlt oder zeigt auf ein anderes Zertifikat |
+| Qwen Code: `reimdall` „Disconnected“ | wie oben; oft Start ohne Login-Shell, sodass `~/.profile` nicht gelesen wurde |
+| `HTTP 401`, „Server rejected the configured Authorization header“ | Token falsch oder Variable im Client nicht gesetzt |
+| Zertifikatsfehler trotz `NODE_EXTRA_CA_CERTS` (Name passt nicht) | Adresse nicht im Zertifikat, siehe Schritt 1 |
+| verbunden, aber nur `status_abrufen` arbeitet | kein Versionspaket für diese REI3-Version |
+| weniger Werkzeuge als erwartet | Token hat nur Profil `betrieb` oder `review` |
+| `begriff_suchen` fehlt | UI-Index nicht neben dem Versionspaket installiert |
+
+### Hinweise zur Nutzung
+
+- REImdall spricht Deutsch. Fragen in jeder Sprache sind möglich; das Modell ruft die Werkzeuge mit deutschen Begriffen auf. Die Server-Anweisungen erklären dem Modell den Einstieg, eine eigene `CLAUDE.md`/`QWEN.md` ist nicht nötig.
+- Ein guter erster Satz: „Wie steht es um den Betrieb der REI3-Instanz?“ (→ `gesundheit_pruefen`) oder „Was wurde im Builder geändert?“ (→ `aenderungen`).
+
+---
+
+## English
+
+How to connect Claude Code or Qwen Code to a running REImdall. Installation and `config.json`: see the [README](README.md#installation-1).
+
+| Client | Linux | Windows |
+|---|---|---|
+| Claude Code 2.1.352 (protocol 2026-07-28) | tested 2026-12-18 | untested |
+| Qwen Code 0.29.8 (protocol 2025-11-25) | tested 2026-12-10 | untested |
+
+You need three things: the **address** (`https://<host>:8443/mcp`), a **token** (from `auth.tokens` in `config.json`) and the server's **certificate**.
+
+### 1. Fetch the certificate
+
+On first start REImdall creates a self-signed certificate `/opt/reimdall/data/cert.crt`. Both clients use Node.js or its TLS stack and reject it until it is made trusted. `NODE_TLS_REJECT_UNAUTHORIZED=0` is no substitute: it disables verification for every connection.
+
+The certificate is only valid for the names it contains: host name, `localhost` and the IP addresses present at first start. Check on the server:
+
+```sh
+openssl x509 -in /opt/reimdall/data/cert.crt -noout -ext subjectAltName
+```
+
+The address used by the client must be one of these. For another DNS name, set your own certificate in `web.cert`/`web.key`, or delete `data/cert.*` and restart REImdall on a host whose name matches.
+
+Copy it (Linux and Windows 10/11 with OpenSSH):
+
+```sh
+mkdir -p ~/.reimdall && scp <user>@<host>:/opt/reimdall/data/cert.crt ~/.reimdall/reimdall-ca.crt   # Linux
+mkdir -Force $HOME\.reimdall; scp <user>@<host>:/opt/reimdall/data/cert.crt $HOME\.reimdall\reimdall-ca.crt   # Windows PowerShell
+```
+
+Several REImdall servers: concatenate the PEM files (`cat a.crt b.crt > reimdall-ca.crt`).
+
+### 2. Environment variables
+
+`NODE_EXTRA_CA_CERTS` is read only when the client **starts**. It belongs in the shell environment, not in a file the client loads itself (such as `~/.qwen/.env`).
+
+Linux (`~/.profile` or `~/.bashrc`, then open a new shell; scripts without a login shell do not read `~/.profile`):
+
+```sh
+export NODE_EXTRA_CA_CERTS=$HOME/.reimdall/reimdall-ca.crt
+export REIMDALL_TOKEN=<token>
+```
+
+Windows (persistent for the user, then open a new terminal):
+
+```powershell
+setx NODE_EXTRA_CA_CERTS "$HOME\.reimdall\reimdall-ca.crt"
+setx REIMDALL_TOKEN "<token>"
+```
+
+Keep the token out of files that get committed. The examples below insert it from the environment variable.
+
+### 3. Check the connection (no AI)
+
+```sh
+curl --cacert ~/.reimdall/reimdall-ca.crt https://<host>:8443/mcp \
+  -H "Authorization: Bearer $REIMDALL_TOKEN" \
+  -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"curl","version":"1"}}}'
+```
+
+On Windows run it in Git Bash (untested). Expected: JSON containing `"instructions":"REImdall liest eine REI3-Instanz …"`. `401` = wrong token; `self-signed certificate` = certificate not given; no connection = service down or port 8443 blocked by the firewall (REImdall listens on `web.listen`, default `0.0.0.0`).
+
+### 4a. Claude Code
+
+For all of the user's projects:
+
+```sh
+claude mcp add --transport http --scope user reimdall https://<host>:8443/mcp \
+  --header 'Authorization: Bearer ${REIMDALL_TOKEN}'
+```
+
+The single quotes matter: `${REIMDALL_TOKEN}` is stored literally and expanded only when connecting, so the token is not written to the file. Use single quotes in Windows PowerShell too.
+
+Alternatively, per project (`--scope project`), a `.mcp.json` in the project directory:
+
+```json
+{
+  "mcpServers": {
+    "reimdall": {
+      "type": "http",
+      "url": "https://<host>:8443/mcp",
+      "headers": { "Authorization": "Bearer ${REIMDALL_TOKEN}" }
+    }
+  }
+}
+```
+
+Servers from `.mcp.json` must be approved once: start `claude` in the project and confirm. Until then `claude mcp list` shows "Pending approval".
+
+**Allow the tools** (REImdall only reads): in `.claude/settings.json` or `~/.claude/settings.json`
+
+```json
+{ "permissions": { "allow": ["mcp__reimdall"] } }
+```
+
+Check: `claude mcp list` shows `reimdall … ✔ Connected`; inside a session use `/mcp`. Claude Code loads the 26 tools on demand through its tool search; that is expected.
+
+### 4b. Qwen Code
+
+`~/.qwen/settings.json` (Windows: `%USERPROFILE%\.qwen\settings.json`):
+
+```json
+{
+  "mcpServers": {
+    "reimdall": {
+      "httpUrl": "https://<host>:8443/mcp",
+      "headers": { "Authorization": "Bearer $REIMDALL_TOKEN" },
+      "timeout": 60000,
+      "trust": true
+    }
+  }
+}
+```
+
+- `httpUrl` (not `url`): in Qwen Code `url` means the deprecated HTTP+SSE transport, which REImdall does not speak.
+- `$REIMDALL_TOKEN` may also live in `~/.qwen/.env`; `NODE_EXTRA_CA_CERTS` may not (see step 2).
+- `trust: true` skips confirming each call; acceptable because REImdall only reads.
+
+Check: `/mcp` in Qwen Code shows `reimdall` connected with 26 tools.
+
+### Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| Claude Code: no reimdall tool, no message; `claude --debug-file f.log` shows `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` missing or pointing to another certificate |
+| Qwen Code: `reimdall` "Disconnected" | as above; often started without a login shell, so `~/.profile` was not read |
+| `HTTP 401`, "Server rejected the configured Authorization header" | wrong token, or variable not set for the client |
+| certificate error despite `NODE_EXTRA_CA_CERTS` (name mismatch) | address not in the certificate, see step 1 |
+| connected, but only `status_abrufen` works | no version package for this REI3 version |
+| fewer tools than expected | token has only profile `betrieb` or `review` |
+| `begriff_suchen` missing | UI index not installed next to the version package |
+
+### Usage notes
+
+- REImdall speaks German. Ask in any language; the model calls the tools with German terms. The server instructions tell the model where to start; no `CLAUDE.md`/`QWEN.md` of your own is needed.
+- A good first question: "How is the REI3 instance doing?" (→ `gesundheit_pruefen`) or "What changed in the Builder?" (→ `aenderungen`).
