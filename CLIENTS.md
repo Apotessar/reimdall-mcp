@@ -27,12 +27,45 @@ openssl x509 -in /opt/reimdall/data/cert.crt -noout -ext subjectAltName
 
 Die Adresse im Client muss einer dieser Einträge sein. Für einen anderen DNS-Namen: eigenes Zertifikat in `web.cert`/`web.key` eintragen oder `data/cert.*` löschen und REImdall auf einem Host neu starten, dessen Hostname passt.
 
-Kopieren (Linux und Windows 10/11 mit OpenSSH):
+**Weg A – mit SSH-Zugang zum Server** (Linux und Windows 10/11 mit OpenSSH):
 
 ```sh
 mkdir -p ~/.reimdall && scp <user>@<host>:/opt/reimdall/data/cert.crt ~/.reimdall/reimdall-ca.crt   # Linux
-mkdir -Force $HOME\.reimdall; scp <user>@<host>:/opt/reimdall/data/cert.crt $HOME\.reimdall\reimdall-ca.crt   # Windows PowerShell
+mkdir -Force $HOME\.reimdall; scp <user>@<host>:/opt/reimdall/data/cert.crt $HOME\.reimdall\reimdall-ca.crt   # Windows PowerShell¹
 ```
+
+**Weg B – ohne SSH-Zugang:** Das Zertifikat direkt vom Endpunkt holen und den Fingerabdruck mit dem vergleichen, den der Administrator auf dem Server abliest. Ohne diesen Vergleich könnte ein Angreifer im Netz sein eigenes Zertifikat unterschieben.
+
+Administrator, auf dem Server:
+
+```sh
+openssl x509 -in /opt/reimdall/data/cert.crt -noout -fingerprint -sha256
+```
+
+Linux:
+
+```sh
+mkdir -p ~/.reimdall
+openssl s_client -connect <host>:8443 </dev/null 2>/dev/null | openssl x509 > ~/.reimdall/reimdall-ca.crt
+openssl x509 -in ~/.reimdall/reimdall-ca.crt -noout -fingerprint -sha256
+```
+
+Windows PowerShell:
+
+```powershell
+$h = '<host>'; mkdir -Force $HOME\.reimdall | Out-Null
+$tcp = [Net.Sockets.TcpClient]::new($h, 8443)
+$ssl = [Net.Security.SslStream]::new($tcp.GetStream(), $false, { $true })   # nur zum Abholen: Prüfung folgt per Fingerabdruck
+$ssl.AuthenticateAsClient($h)
+$c = [Security.Cryptography.X509Certificates.X509Certificate2]::new($ssl.RemoteCertificate); $tcp.Close()
+"-----BEGIN CERTIFICATE-----`n" + [Convert]::ToBase64String($c.RawData, 'InsertLineBreaks') + "`n-----END CERTIFICATE-----" |
+  Set-Content -Encoding ascii $HOME\.reimdall\reimdall-ca.crt
+'SHA256 ' + (([Security.Cryptography.SHA256]::Create().ComputeHash($c.RawData) | ForEach-Object { $_.ToString('X2') }) -join ':')
+```
+
+Stimmen die beiden Fingerabdrücke nicht überein, die Datei löschen und den Administrator fragen.
+
+¹ Diese eine Zeile ist nicht wörtlich getestet; auf der Windows-Testmaschine wurde Weg B geprüft (18.12.2026).
 
 Mehrere REImdall-Server: die PEM-Dateien einfach aneinanderhängen (`cat a.crt b.crt > reimdall-ca.crt`).
 
@@ -102,7 +135,7 @@ Server aus `.mcp.json` muss man einmal freigeben: `claude` im Projekt starten un
 { "permissions": { "allow": ["mcp__reimdall"] } }
 ```
 
-Prüfen: `claude mcp list` zeigt `reimdall … ✔ Connected` oder die Ursache des Fehlers; in einer Sitzung `/mcp`. Claude Code lädt die 26 Werkzeuge bei Bedarf über seine Werkzeugsuche nach, das ist normal.
+Prüfen: `claude mcp list` zeigt `reimdall … ✔ Connected` oder die Ursache des Fehlers; in einer Sitzung `/mcp`. Claude Code lädt die bis zu 26 Werkzeuge bei Bedarf über seine Werkzeugsuche nach, das ist normal.
 
 ### 4b. Qwen Code
 
@@ -132,7 +165,7 @@ Prüfen: `qwen mcp list` zeigt `reimdall … Connected`; in Qwen Code zeigt `/mc
 | Symptom | Ursache |
 |---|---|
 | Claude Code: kein reimdall-Werkzeug in der Sitzung, keine Meldung; `claude mcp list` zeigt `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` fehlt oder zeigt auf ein anderes Zertifikat |
-| Qwen Code: `qwen mcp list` zeigt „Disconnected“ | wie oben; oft Start ohne Login-Shell, sodass `~/.profile` nicht gelesen wurde |
+| Qwen Code: `qwen mcp list` zeigt „Disconnected“ | wie oben; unter Linux oft Start ohne Login-Shell, sodass `~/.profile` nicht gelesen wurde; unter Windows nach `setx` kein neues Terminal geöffnet |
 | `HTTP 401`, „Server rejected the configured Authorization header“ | Token falsch oder Variable im Client nicht gesetzt |
 | Zertifikatsfehler trotz `NODE_EXTRA_CA_CERTS` (Name passt nicht) | Adresse nicht im Zertifikat, siehe Schritt 1 |
 | verbunden, aber nur `status_abrufen` arbeitet | kein Versionspaket für diese REI3-Version |
@@ -169,12 +202,45 @@ openssl x509 -in /opt/reimdall/data/cert.crt -noout -ext subjectAltName
 
 The address used by the client must be one of these. For another DNS name, set your own certificate in `web.cert`/`web.key`, or delete `data/cert.*` and restart REImdall on a host whose name matches.
 
-Copy it (Linux and Windows 10/11 with OpenSSH):
+**Option A – with SSH access to the server** (Linux and Windows 10/11 with OpenSSH):
 
 ```sh
 mkdir -p ~/.reimdall && scp <user>@<host>:/opt/reimdall/data/cert.crt ~/.reimdall/reimdall-ca.crt   # Linux
-mkdir -Force $HOME\.reimdall; scp <user>@<host>:/opt/reimdall/data/cert.crt $HOME\.reimdall\reimdall-ca.crt   # Windows PowerShell
+mkdir -Force $HOME\.reimdall; scp <user>@<host>:/opt/reimdall/data/cert.crt $HOME\.reimdall\reimdall-ca.crt   # Windows PowerShell¹
 ```
+
+**Option B – without SSH access:** fetch the certificate from the endpoint and compare its fingerprint with the one the administrator reads on the server. Without that comparison an attacker on the network could slip in their own certificate.
+
+Administrator, on the server:
+
+```sh
+openssl x509 -in /opt/reimdall/data/cert.crt -noout -fingerprint -sha256
+```
+
+Linux:
+
+```sh
+mkdir -p ~/.reimdall
+openssl s_client -connect <host>:8443 </dev/null 2>/dev/null | openssl x509 > ~/.reimdall/reimdall-ca.crt
+openssl x509 -in ~/.reimdall/reimdall-ca.crt -noout -fingerprint -sha256
+```
+
+Windows PowerShell:
+
+```powershell
+$h = '<host>'; mkdir -Force $HOME\.reimdall | Out-Null
+$tcp = [Net.Sockets.TcpClient]::new($h, 8443)
+$ssl = [Net.Security.SslStream]::new($tcp.GetStream(), $false, { $true })   # fetch only: verified by fingerprint below
+$ssl.AuthenticateAsClient($h)
+$c = [Security.Cryptography.X509Certificates.X509Certificate2]::new($ssl.RemoteCertificate); $tcp.Close()
+"-----BEGIN CERTIFICATE-----`n" + [Convert]::ToBase64String($c.RawData, 'InsertLineBreaks') + "`n-----END CERTIFICATE-----" |
+  Set-Content -Encoding ascii $HOME\.reimdall\reimdall-ca.crt
+'SHA256 ' + (([Security.Cryptography.SHA256]::Create().ComputeHash($c.RawData) | ForEach-Object { $_.ToString('X2') }) -join ':')
+```
+
+If the two fingerprints differ, delete the file and ask the administrator.
+
+¹ This one line is not tested verbatim; option B was checked on the Windows test machine (2026-12-18).
 
 Several REImdall servers: concatenate the PEM files (`cat a.crt b.crt > reimdall-ca.crt`).
 
@@ -244,7 +310,7 @@ Servers from `.mcp.json` must be approved once: start `claude` in the project an
 { "permissions": { "allow": ["mcp__reimdall"] } }
 ```
 
-Check: `claude mcp list` shows `reimdall … ✔ Connected` or the cause of the failure; inside a session use `/mcp`. Claude Code loads the 26 tools on demand through its tool search; that is expected.
+Check: `claude mcp list` shows `reimdall … ✔ Connected` or the cause of the failure; inside a session use `/mcp`. Claude Code loads the up to 26 tools on demand through its tool search; that is expected.
 
 ### 4b. Qwen Code
 
@@ -274,7 +340,7 @@ Check: `qwen mcp list` shows `reimdall … Connected`; inside Qwen Code `/mcp` l
 | Symptom | Cause |
 |---|---|
 | Claude Code: no reimdall tool in the session, no message; `claude mcp list` shows `UNABLE_TO_VERIFY_LEAF_SIGNATURE` | `NODE_EXTRA_CA_CERTS` missing or pointing to another certificate |
-| Qwen Code: `qwen mcp list` shows "Disconnected" | as above; often started without a login shell, so `~/.profile` was not read |
+| Qwen Code: `qwen mcp list` shows "Disconnected" | as above; on Linux often started without a login shell, so `~/.profile` was not read; on Windows no new terminal opened after `setx` |
 | `HTTP 401`, "Server rejected the configured Authorization header" | wrong token, or variable not set for the client |
 | certificate error despite `NODE_EXTRA_CA_CERTS` (name mismatch) | address not in the certificate, see step 1 |
 | connected, but only `status_abrufen` works | no version package for this REI3 version |

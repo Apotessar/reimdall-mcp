@@ -3,7 +3,8 @@
 > *The sentinel for your REI3 development instances. Sounds the Gjallarhorn before Ragnarök hits production.*
 
 **Status:** Alpha – nutzbar, Änderungen jederzeit möglich · alpha – usable, may change at any time  
-**Lizenz / License:** [MIT](LICENSE) · [COMPONENTS.md](COMPONENTS.md) · [BENCHMARK.md](BENCHMARK.md) · [CLIENTS.md](CLIENTS.md)
+**Lizenz / License:** [MIT](LICENSE) · [COMPONENTS.md](COMPONENTS.md)  
+**Dokumente / Documents:** [CLIENTS.md](CLIENTS.md) · [BENCHMARK.md](BENCHMARK.md) · [AGENTS.md](AGENTS.md)
 
 REImdall ist ein unabhängiges Projekt und nicht mit den Entwicklern von REI3 verbunden. · REImdall is an independent project and not affiliated with the developers of REI3.
 
@@ -45,7 +46,7 @@ REImdall läuft als einzelne Go-Binärdatei neben REI3 auf demselben Host und sp
 - **REI3 ab 3.13**, jedes Feature-Release erst mit passendem Versionspaket. Ohne Paket verweigern alle Werkzeuge außer `status_abrufen` die Arbeit.
 - **Anmeldung nur mit Bearer-Tokens**; OAuth folgt später. Benachrichtigungen per Abo gibt es nicht, weil der Server ohne Sitzungen arbeitet; Änderungen holt ein Client mit `aenderungen` ab (Merkpunkt `seit`, auch `format=json`).
 - **Sprache:** REImdall „hört“ auf Deutsch. Werkzeugnamen, Parameter, Suchbegriffe, Handbuch und Ausgaben sind deutsch (Ausnahme: `begriff_suchen` findet REI3-Oberflächentexte in 12 Sprachen); der englische Teil dieser README ist nur eine Übersetzung der Dokumentation. Fragen an den KI-Assistenten sind in jeder Sprache möglich, die das Modell beherrscht.
-- **Getestet** mit Claude Code 2.1.352 und Qwen Code 0.29.8 unter Linux und Windows 11 sowie REI3 3.13.5.
+- **Getestet** mit REI3 3.13.5, Server unter Linux; Clients Claude Code 2.1.352 und Qwen Code 0.29.8 unter Linux und Windows 11 ([CLIENTS.md](CLIENTS.md#deutsch)).
 
 ### Installation
 
@@ -117,7 +118,7 @@ Endpunkt `https://<host>:8443/mcp`, Header `Authorization: Bearer <token>`. Prot
 | `dokument_zeigen` | review | PDF-Vorlagen mit Quelle und Erzeugern |
 | `verwendung` | review | wo ein Modell-Element verwendet wird; Freitextsuche im Code |
 | `objekt_zeigen` | review | ein Modell-Element mit Herkunft, Bestandteilen und Verweisen; `format=json` für Programme |
-| `aenderungen` | review | Änderungen im Builder seit einem Merkpunkt oder seit der Modulversion, mit gezielten Prüfungen; auch als Ressource `reimdall://aenderungen` |
+| `aenderungen` | review | Änderungen im Builder seit einem Merkpunkt oder seit der Modulversion, mit gezielten Prüfungen; auch als Ressource `reimdall://aenderungen`; `format=json` für Programme |
 | `abnahme_zeigen` / `abnahme_markieren` | review | Abnahmepaket je Modul mit Prüfstatus; Markierungen nur in REImdall, nie in REI3 |
 
 Die vollständigen Beschreibungen und Parameter liefert der Server selbst (`tools/list`). Befunde verweisen über `deutung` auf Erklärungen aus dem Handbuch; Zeiten sind Ortszeit des REI3-Hosts. Ein unbekannter Modulname ergibt eine Fehlermeldung mit allen Modulnamen.
@@ -184,7 +185,7 @@ REImdall is a single Go binary that runs next to REI3 on the same host and speak
 - **Preset values.** The `review` role may read preset values; they may contain credentials. REImdall shows them only one at a time (`relation_zeigen vorgabe=…`), clipped to 40 characters, and never for encrypted or secret-sounding attributes (`key`, `token`, `secret`, `pass` …). If that is not enough, remove `app.preset_value.value` from the allow-list.
 - **REI3 3.13 and later**, each feature release only with a matching version package. Without one, every tool except `status_abrufen` refuses to work.
 - **Bearer tokens only**; OAuth will follow. There are no subscription notifications because the server is sessionless; a client fetches changes with `aenderungen` (checkpoint `seit`, also `format=json`).
-- **Tested** with Claude Code 2.1.352 and Qwen Code 0.29.8 on Linux and Windows 11, and REI3 3.13.5.
+- **Tested** with REI3 3.13.5, server on Linux; clients Claude Code 2.1.352 and Qwen Code 0.29.8 on Linux and Windows 11 ([CLIENTS.md](CLIENTS.md#english)).
 
 ### Installation
 
@@ -258,7 +259,7 @@ Tool names, parameters, search terms and output are German (see [Introduction](#
 | `dokument_zeigen` | review | PDF templates with source and creators |
 | `verwendung` | review | where a model element is used; free-text search in code |
 | `objekt_zeigen` | review | one model element with origin, parts and references; `format=json` for programs |
-| `aenderungen` | review | Builder changes since a checkpoint or since the module version, with targeted checks; also as resource `reimdall://aenderungen` |
+| `aenderungen` | review | Builder changes since a checkpoint or since the module version, with targeted checks; also as resource `reimdall://aenderungen`; `format=json` for programs |
 | `abnahme_zeigen` / `abnahme_markieren` | review | acceptance package per module with review status; marks stay in REImdall, never in REI3 |
 
 The server itself provides full descriptions and parameters (`tools/list`). Findings refer via `deutung` to explanations from the handbook; times are local time of the REI3 host. An unknown module name returns an error listing all module names.

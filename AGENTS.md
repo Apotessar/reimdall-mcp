@@ -37,7 +37,7 @@ Numbers such as U23 or O4 refer to the project's internal decision log.
 
 - `README.md`: German **and** English section.
 - `CLIENTS.md` (German and English): when TLS, authentication, transport or protocol revisions change, and the tested client versions after every client test. Mark untested platforms as untested.
-- `COMPONENTS.md`: when a dependency or embedded asset is added, upgraded or removed (name, version, license, purpose). For a Go module or a new REI3 release also run `ci/licenses.sh <rei3 source> > THIRD_PARTY_LICENSES` (`TestThirdPartyLicenses` checks the versions). Every release archive contains `LICENSE` and `THIRD_PARTY_LICENSES`.
+- `COMPONENTS.md`: when a dependency or embedded asset is added, upgraded or removed (name, version, license, purpose). For a Go module or a new REI3 release also run `ci/licenses.sh <rei3 source> > THIRD_PARTY_LICENSES` (`TestThirdPartyLicenses` checks the versions). Every release archive contains `LICENSE` and `THIRD_PARTY_LICENSES`, and every document the README links for users (`CLIENTS.md`); `ci/release.sh` lists them.
 
 ## Version package
 
